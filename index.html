@@ -8,7 +8,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PDF.js for extracting text from uploaded PDF lessons for AI Summarization -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
     tailwind.config = {
       darkMode: 'class',
       theme: {
@@ -57,25 +62,25 @@
     * { box-sizing: border-box; }
     body { font-family: 'Cairo', sans-serif; overflow-x: hidden; }
     .glass {
-      background: rgba(255, 255, 255, 0.78);
+      background: rgba(255, 255, 255, 0.8);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border: 1px solid rgba(255, 255, 255, 0.45);
     }
     .dark .glass {
-      background: rgba(15, 23, 42, 0.68);
+      background: rgba(15, 23, 42, 0.72);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
       border: 1px solid rgba(148, 163, 184, 0.14);
     }
     .glass-card {
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(16px);
-      border: 1px solid rgba(226, 232, 240, 0.8);
+      border: 1px solid rgba(226, 232, 240, 0.85);
       transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .dark .glass-card {
-      background: rgba(30, 41, 59, 0.62);
+      background: rgba(30, 41, 59, 0.64);
       backdrop-filter: blur(16px);
       border: 1px solid rgba(148, 163, 184, 0.12);
     }
@@ -86,6 +91,9 @@
     }
     .bento-gradient {
       background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 55%, #10b981 100%);
+    }
+    .ai-gradient {
+      background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 50%, #0ea5e9 100%);
     }
     .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scroll::-webkit-scrollbar-track { background: transparent; }
@@ -106,15 +114,14 @@
   <div id="toast-container" class="fixed top-5 left-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
 
   <!-- Global Loading Overlay -->
-  <div id="global-loader" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex flex-col items-center justify-center gap-4 transition-opacity duration-300">
+  <div id="global-loader" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center gap-4 transition-opacity duration-300">
     <div class="w-16 h-16 rounded-2xl bento-gradient flex items-center justify-center shadow-2xl shadow-brand-500/30 animate-bounce">
       <svg class="w-9 h-9 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
         <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
       </svg>
     </div>
-    <p class="text-white font-bold text-lg tracking-wide">جاري الاتصال بمنصة UniLink السحابية...</p>
-    <span class="text-xs text-slate-300 font-latin">Firebase Project: unilink-eltarf</span>
+    <p class="text-white font-bold text-lg tracking-wide">جاري تحميل فضائك الجامعي...</p>
   </div>
 
   <!-- =========================================================
@@ -123,7 +130,7 @@
   <div id="auth-view" class="hidden min-h-screen flex flex-col justify-between">
     <!-- Top Navbar -->
     <header class="w-full max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-3 select-none">
         <div class="w-11 h-11 rounded-2xl bento-gradient flex items-center justify-center shadow-lg shadow-brand-500/25">
           <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
@@ -131,10 +138,7 @@
           </svg>
         </div>
         <div>
-          <div class="flex items-center gap-2">
-            <span class="font-latin font-extrabold text-xl tracking-tight bg-gradient-to-l from-brand-500 to-sky-400 bg-clip-text text-transparent">UniLink</span>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/25">مباشر • Cloud</span>
-          </div>
+          <span class="font-latin font-extrabold text-xl tracking-tight bg-gradient-to-l from-brand-500 to-sky-400 bg-clip-text text-transparent">UniLink</span>
           <p class="text-xs text-slate-500 dark:text-slate-400">جامعة الشاذلي بن جديد - الطارف</p>
         </div>
       </div>
@@ -146,18 +150,6 @@
         </button>
       </div>
     </header>
-
-    <!-- Permission Warning Banner (Shown ONLY if Firestore Rules need publishing) -->
-    <div id="rules-warning-banner" class="hidden max-w-4xl mx-auto px-4 sm:px-6 mb-4 w-full">
-      <div class="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs space-y-2">
-        <p class="font-black text-sm text-rose-400">⚠️ تنبيه من قاعدة البيانات (Missing or insufficient permissions):</p>
-        <p>تم تسجيل دخولك بنجاح، لكن قواعد الأمان في <strong>Firestore Database -&gt; Rules</strong> تمنع حالياً القراءة أو الكتابة. يرجى نشر قواعد Firestore المرفقة في الشرح ثم الضغط على تحديث.</p>
-        <div class="flex gap-2 pt-1">
-          <button onclick="location.reload()" class="px-3.5 py-1.5 rounded-xl bg-rose-500 text-white font-bold">تحديث الصفحة الآن</button>
-          <button onclick="handleLogout()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 text-slate-200 font-bold">تسجيل الخروج</button>
-        </div>
-      </div>
-    </div>
 
     <!-- Main Hero + Auth Split -->
     <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 lg:py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -174,7 +166,7 @@
         </h1>
 
         <p class="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-          منصة واحدة تجمع <strong>الطالب والأستاذ</strong> في جامعة الشاذلي بن جديد - الطارف لتبادل الدروس والبحوث، استلام إشعارات الغياب وتغيير المواعيد لحظياً، وطرح الأسئلة العلمية بكل حرية حتى دون إظهار الهوية.
+          منصة واحدة تجمع <strong>الطالب والأستاذ</strong> في جامعة الشاذلي بن جديد - الطارف لتبادل الدروس والفيديوهات التعليمية والبحوث، استلام إشعارات الغياب وتغيير المواعيد لحظياً، وتلخيص المحاضرات بالذكاء الاصطناعي.
         </p>
 
         <!-- Role Preview Cards -->
@@ -185,9 +177,9 @@
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
             </div>
             <h3 class="font-extrabold text-lg mb-1">فضاء الطالب الجامعي</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">تحميل المحاضرات والملخصات، إرسال البحوث، إشعارات التأخر والغياب، وأسئلة مجهولة الهوية.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">مشاهدة وتحميل الدروس، تلخيص المحاضرات بالذكاء الاصطناعي، رفع البحوث، وأسئلة مجهولة الهوية.</p>
             <div class="mt-3 inline-flex items-center gap-1 text-xs font-bold text-sky-500">
-              تسجيل حساب طالب مباشر ←
+              تسجيل حساب طالب ←
             </div>
           </div>
 
@@ -197,19 +189,19 @@
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg>
             </div>
             <h3 class="font-extrabold text-lg mb-1">فضاء الأستاذ الجامعي</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">نشر الدروس والمراجع، إرسال إشعارات فورية للطلبة، وتقييم البحوث (محمي برمز تفعيل خاص بالأساتذة).</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">رفع ملفات PDF وفيديوهات الشرح مباشرة، إرسال إشعارات فورية للطلبة، واستقبال وتقييم البحوث.</p>
             <div class="mt-3 inline-flex items-center gap-1 text-xs font-bold text-brand-500">
-              تسجيل حساب أستاذ (يتطلب الرمز السري) ←
+              تسجيل حساب أستاذ ←
             </div>
           </div>
         </div>
 
         <!-- Feature Badges -->
         <div class="flex flex-wrap gap-2.5 pt-1">
+          <span class="px-3 py-1.5 rounded-xl glass text-xs font-semibold flex items-center gap-1.5">✨ تلخيص الدروس بالذكاء الاصطناعي</span>
           <span class="px-3 py-1.5 rounded-xl glass text-xs font-semibold flex items-center gap-1.5">⚡ إشعارات فورية للغياب والتعويض</span>
-          <span class="px-3 py-1.5 rounded-xl glass text-xs font-semibold flex items-center gap-1.5">🔐 حماية حسابات الأساتذة برمز سري</span>
           <span class="px-3 py-1.5 rounded-xl glass text-xs font-semibold flex items-center gap-1.5">🕵️ أسئلة بدون إظهار الهوية</span>
-          <span class="px-3 py-1.5 rounded-xl glass text-xs font-semibold flex items-center gap-1.5">📚 تنظيم حسب المقاييس</span>
+          <span class="px-3 py-1.5 rounded-xl glass text-xs font-semibold flex items-center gap-1.5">📁 رفع مباشر للملفات والفيديوهات</span>
         </div>
       </div>
 
@@ -266,14 +258,12 @@
                 </div>
               </div>
 
-              <!-- Professor Secret Code Box (Hidden for Students, Required for Professors) -->
+              <!-- Professor Secret Code Box -->
               <div id="reg-prof-code-wrapper" class="hidden p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/35 space-y-1.5">
                 <label class="flex items-center justify-between text-xs font-extrabold text-amber-500">
                   <span>🔐 الرمز السري لتسجيل الأستاذ (إجباري)</span>
-                  <span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20">خاص بالأساتذة</span>
                 </label>
-                <input type="text" id="reg-prof-code" placeholder="أدخل الرمز السري الممنوح من مطور المنصة" dir="ltr" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-amber-500/40 focus:border-amber-500 focus:outline-none text-xs text-left font-latin font-bold tracking-wider">
-                <p class="text-[10px] text-slate-400">يُطلب هذا الرمز لمنع انتحال صفة الأستاذ، ويُمنح حصرياً من طرف مطور المنصة.</p>
+                <input type="text" id="reg-prof-code" placeholder="أدخل الرمز السري المخصص للأساتذة" dir="ltr" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-amber-500/40 focus:border-amber-500 focus:outline-none text-xs text-left font-latin font-bold tracking-wider">
               </div>
 
               <div>
@@ -338,14 +328,6 @@
               الدخول إلى الفضاء الجامعي
             </button>
           </form>
-
-          <div class="mt-5 pt-4 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
-            <span class="flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-              قاعدة بيانات Firebase مفعّلة
-            </span>
-            <span class="font-latin">unilink-eltarf</span>
-          </div>
         </div>
       </div>
     </main>
@@ -356,15 +338,15 @@
   </div>
 
   <!-- =========================================================
-       GOOGLE ONBOARDING MODAL (Complete University Profile)
+       GOOGLE ONBOARDING MODAL (Shown ONLY on first-time Google Sign-In)
   ========================================================== -->
   <div id="onboarding-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="glass rounded-3xl max-w-md w-full p-6 sm:p-7 border border-brand-500/30 shadow-2xl max-h-[92vh] overflow-y-auto custom-scroll">
       <div class="w-12 h-12 rounded-2xl bento-gradient flex items-center justify-center text-white mb-4">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" /></svg>
       </div>
-      <h2 class="text-xl font-black mb-1">إعداد الانتماء الجامعي</h2>
-      <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">مرحباً بك عبر Google! حدد صفتك الأكاديمية وتخصصك لتخصيص لوحة التحكم.</p>
+      <h2 class="text-xl font-black mb-1">إكمال الانتماء الجامعي</h2>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">مرحباً بك عبر Google! حدد صفتك الأكاديمية وتخصصك لمرة واحدة فقط.</p>
 
       <form onsubmit="saveGoogleOnboarding(event)" class="space-y-3.5">
         <div>
@@ -385,10 +367,9 @@
           </div>
         </div>
 
-        <!-- Professor Secret Code in Google Onboarding -->
         <div id="onb-prof-code-wrapper" class="hidden p-3 rounded-2xl bg-amber-500/10 border border-amber-500/35 space-y-1.5">
           <label class="block text-xs font-extrabold text-amber-500">🔐 الرمز السري لتسجيل الأستاذ (إجباري)</label>
-          <input type="text" id="onb-prof-code" placeholder="أدخل الرمز الممنوح من مطور المنصة" dir="ltr" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-amber-500/40 text-xs text-left font-latin font-bold">
+          <input type="text" id="onb-prof-code" placeholder="أدخل الرمز المخصص للأساتذة" dir="ltr" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-amber-500/40 text-xs text-left font-latin font-bold">
         </div>
 
         <div>
@@ -446,7 +427,7 @@
         <button onclick="closeResetModal()" class="p-1.5 rounded-lg hover:bg-slate-200/50 dark:hover:bg-slate-800">✕</button>
       </div>
       <p class="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
-        أدخل بريدك الإلكتروني المسجل وسنرسل لك فوراً رابطاً آمناً من نظام حماية Google لإعادة تعيين كلمة المرور.
+        أدخل بريدك الإلكتروني المسجل وسنرسل لك فوراً رابطاً آمناً لإعادة تعيين كلمة المرور.
       </p>
       <form onsubmit="handlePasswordReset(event)" class="space-y-4">
         <input type="email" id="reset-email" required placeholder="name@example.com" dir="ltr" class="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-left font-latin">
@@ -458,14 +439,74 @@
   </div>
 
   <!-- =========================================================
+       IN-APP MEDIA & DOCUMENT VIEWER MODAL (PDF / Video / Image)
+  ========================================================== -->
+  <div id="media-viewer-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+    <div class="glass rounded-3xl max-w-4xl w-full p-5 sm:p-6 border border-white/15 shadow-2xl flex flex-col max-h-[92vh]">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200/20 mb-4 gap-3">
+        <div class="min-w-0">
+          <h3 id="mv-title" class="text-base sm:text-lg font-black truncate">معاينة المحتوى</h3>
+          <p id="mv-subtitle" class="text-xs text-slate-400 truncate"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="mv-download-btn" href="#" download target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl bento-gradient text-white text-xs font-extrabold">
+            ⬇️ تحميل الملف
+          </a>
+          <button onclick="closeMediaViewer()" class="w-9 h-9 rounded-xl bg-slate-800 text-white font-bold hover:bg-rose-500 transition">✕</button>
+        </div>
+      </div>
+      <div id="mv-body" class="flex-1 overflow-auto rounded-2xl bg-slate-950/60 flex items-center justify-center min-h-[340px]">
+        <!-- Dynamic video / iframe / image -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       AI LESSON SUMMARIZER MODAL (STUDENTS ONLY)
+  ========================================================== -->
+  <div id="ai-summary-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+    <div class="glass rounded-3xl max-w-3xl w-full p-5 sm:p-7 border border-purple-500/40 shadow-2xl flex flex-col max-h-[92vh]">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-200/20 gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl ai-gradient text-white flex items-center justify-center text-xl shadow-lg shadow-purple-500/30">✨</div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-base sm:text-lg font-black">المساعد الذكي لتلخيص الدروس</h3>
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">AI للطلبة</span>
+            </div>
+            <p id="ai-lesson-title" class="text-xs text-slate-400 truncate max-w-md"></p>
+          </div>
+        </div>
+        <button onclick="closeAiModal()" class="w-9 h-9 rounded-xl bg-slate-800 text-white font-bold hover:bg-rose-500 transition">✕</button>
+      </div>
+
+      <div id="ai-modal-body" class="flex-1 overflow-y-auto custom-scroll py-4 space-y-4">
+        <!-- Dynamic AI Summary Content -->
+      </div>
+
+      <div class="pt-3 border-t border-slate-200/20 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[11px] text-slate-400">يستخرج تلقائياً الأفكار الأساسية، المصطلحات، وأسئلة المراجعة من الدرس.</span>
+        <div class="flex items-center gap-2">
+          <button onclick="copyAiSummary()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">
+            📋 نسخ الملخص
+          </button>
+          <button onclick="closeAiModal()" class="px-4 py-2 rounded-xl ai-gradient text-white text-xs font-extrabold">
+            إغلاق
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
        VIEW 2: MAIN PEDAGOGICAL PLATFORM DASHBOARD
   ========================================================== -->
   <div id="app-view" class="hidden min-h-screen flex flex-col lg:flex-row">
     
     <!-- Desktop Sidebar -->
     <aside class="hidden lg:flex lg:w-72 lg:flex-col lg:fixed lg:inset-y-0 glass border-l border-slate-200/60 dark:border-slate-800/80 p-5 z-30">
-      <!-- Brand Header -->
-      <div class="flex items-center gap-3 pb-5 border-b border-slate-200/60 dark:border-slate-800">
+      <!-- Brand Header (Clicking 5 times opens secret developer panel) -->
+      <div onclick="handleSecretLogoTap()" class="flex items-center gap-3 pb-5 border-b border-slate-200/60 dark:border-slate-800 cursor-pointer select-none">
         <div class="w-11 h-11 rounded-2xl bento-gradient flex items-center justify-center text-white shadow-lg shadow-brand-500/20">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" /></svg>
         </div>
@@ -493,7 +534,7 @@
         </p>
       </div>
 
-      <!-- Navigation Menu -->
+      <!-- Navigation Menu (Clean: No Developer or Firebase links) -->
       <nav class="flex-1 space-y-1.5 overflow-y-auto custom-scroll">
         <button onclick="navigate('home')" data-nav="home" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition">
           <span>🏠</span> الرئيسية والخدمات
@@ -520,9 +561,6 @@
         <button onclick="navigate('security')" data-nav="security" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition">
           <span>🛡️</span> حسابي والأمان
         </button>
-        <button onclick="navigate('developer')" data-nav="developer" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition text-amber-500">
-          <span>🔐</span> لوحة المطور (رموز الأساتذة)
-        </button>
       </nav>
 
       <!-- Bottom Actions -->
@@ -539,22 +577,15 @@
 
     <!-- Main Content Area -->
     <div class="flex-1 lg:pr-72 pb-24 lg:pb-10">
-      <!-- Top Mobile / Desktop Header -->
+      <!-- Top Header (Clean: No Firebase or Dev badges) -->
       <header class="sticky top-0 z-20 glass border-b border-slate-200/60 dark:border-slate-800/80 px-4 sm:px-8 py-3.5 flex items-center justify-between">
-        <div>
+        <div onclick="handleSecretLogoTap()" class="cursor-pointer select-none">
           <h2 id="page-title" class="text-lg sm:text-xl font-black">لوحة الخدمات الجامعية</h2>
-          <p id="page-subtitle" class="text-xs text-slate-500 dark:text-slate-400">جامعة الشاذلي بن جديد - الطارف • متزامن سحابياً</p>
+          <p id="page-subtitle" class="text-xs text-slate-500 dark:text-slate-400">جامعة الشاذلي بن جديد - الطارف</p>
         </div>
 
         <div class="flex items-center gap-2.5">
-          <button onclick="navigate('developer')" class="px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-500 text-xs font-extrabold hover:bg-amber-500/25 transition">
-            🔐 رموز الأساتذة
-          </button>
-          <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-500 text-xs font-bold">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            Firebase متصل
-          </div>
-          <button onclick="toggleTheme()" class="lg:hidden p-2 rounded-xl glass text-sm">🌓</button>
+          <button onclick="toggleTheme()" class="p-2 rounded-xl glass text-sm" title="تبديل المظهر">🌓</button>
           <button onclick="handleLogout()" class="lg:hidden px-3 py-2 rounded-xl bg-rose-500/15 text-rose-500 text-xs font-bold">خروج</button>
         </div>
       </header>
@@ -565,7 +596,7 @@
       </main>
     </div>
 
-    <!-- Mobile Floating Bottom Nav -->
+    <!-- Mobile Floating Bottom Nav (Clean: No Developer button) -->
     <nav class="lg:hidden fixed bottom-3 inset-x-3 z-30 glass rounded-2xl p-1.5 flex items-center justify-around shadow-2xl border border-slate-200/40 dark:border-slate-700/50">
       <button onclick="navigate('home')" data-mnav="home" class="mnav-btn flex flex-col items-center py-1.5 px-2 rounded-xl text-[11px] font-bold">
         <span class="text-base">🏠</span>الرئيسية
@@ -582,14 +613,14 @@
       <button onclick="navigate('discussions')" data-mnav="discussions" class="mnav-btn flex flex-col items-center py-1.5 px-2 rounded-xl text-[11px] font-bold">
         <span class="text-base">💬</span>المجموعة
       </button>
-      <button onclick="navigate('developer')" data-mnav="developer" class="mnav-btn flex flex-col items-center py-1.5 px-2 rounded-xl text-[11px] font-bold text-amber-500">
-        <span class="text-base">🔐</span>المطور
+      <button onclick="navigate('security')" data-mnav="security" class="mnav-btn flex flex-col items-center py-1.5 px-2 rounded-xl text-[11px] font-bold">
+        <span class="text-base">🛡️</span>حسابي
       </button>
     </nav>
   </div>
 
   <!-- =========================================================
-       FIREBASE & APPLICATION LOGIC (LIVE CLOUD FIRESTORE + AUTH)
+       FIREBASE & APPLICATION LOGIC
   ========================================================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
@@ -620,8 +651,13 @@
       serverTimestamp,
       arrayUnion
     } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+    import {
+      getStorage,
+      ref,
+      uploadBytesResumable,
+      getDownloadURL
+    } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-storage.js";
 
-    // Your Live Firebase Configuration (Project: unilink-eltarf)
     const firebaseConfig = {
       apiKey: "AIzaSyD0x-LTycarWUQ5w5ejBUfoWdGHVvieGCI",
       authDomain: "unilink-eltarf.firebaseapp.com",
@@ -632,7 +668,7 @@
       measurementId: "G-58Z8KD1077"
     };
 
-    // Developer Master Secret Codes (Only known to you, the platform developer)
+    // Developer Secret Access (Accessible ONLY via #admin URL hash or 5 taps on logo)
     const DEVELOPER_MASTER_PIN = "WALID-DEV-2026";
     const BUILTIN_PROFESSOR_CODES = [
       "WALID-DEV-2026",
@@ -644,13 +680,14 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
+    const storage = getStorage(app);
     const googleProvider = new GoogleAuthProvider();
 
-    // Global App State
     window.appState = {
       user: null,
       profile: null,
       authMode: 'login',
+      isRegisteringWithEmail: false,
       currentTab: 'home',
       selectedModuleFilter: 'الكل',
       announcements: [],
@@ -662,17 +699,19 @@
       usersList: [],
       professorCodes: [],
       devUnlocked: false,
+      logoTapCount: 0,
+      lastAiSummaryText: '',
       selectedChatUserId: null,
       unsubscribers: []
     };
 
-    // UI Helpers
+    // Toast Notification Helper
     window.showToast = (message, type = 'info') => {
       const container = document.getElementById('toast-container');
       const colors = {
-        success: 'border-emerald-500/40 bg-emerald-950/90 text-emerald-100',
-        error: 'border-rose-500/40 bg-rose-950/90 text-rose-100',
-        warning: 'border-amber-500/40 bg-amber-950/90 text-amber-100',
+        success: 'border-emerald-500/40 bg-emerald-950/95 text-emerald-100',
+        error: 'border-rose-500/40 bg-rose-950/95 text-rose-100',
+        warning: 'border-amber-500/40 bg-amber-950/95 text-amber-100',
         info: 'border-brand-500/40 bg-slate-900/95 text-white'
       };
       const icons = { success: '✅', error: '⚠️', warning: '🔔', info: '✨' };
@@ -684,7 +723,7 @@
         el.style.opacity = '0';
         el.style.transform = 'translateY(-10px)';
         setTimeout(() => el.remove(), 300);
-      }, 5000);
+      }, 4800);
     };
 
     window.toggleTheme = () => {
@@ -695,7 +734,21 @@
       document.documentElement.classList.remove('dark');
     }
 
-    // Verify Professor Secret Code (Checks Firestore dynamic codes + Developer master codes)
+    // Secret Developer Access via URL Hash (#admin) or 5 taps on logo
+    window.handleSecretLogoTap = () => {
+      window.appState.logoTapCount++;
+      if (window.appState.logoTapCount >= 5) {
+        window.appState.logoTapCount = 0;
+        window.navigate('developer');
+      }
+    };
+    window.addEventListener('hashchange', () => {
+      if (window.location.hash === '#admin' && window.appState.profile) {
+        window.navigate('developer');
+      }
+    });
+
+    // Verify Professor Secret Code
     async function validateProfessorSecretCode(rawCode) {
       const code = (rawCode || '').trim().toUpperCase();
       if (!code) return { valid: false, reason: 'يرجى إدخال الرمز السري الخاص بالأساتذة.' };
@@ -707,13 +760,13 @@
       try {
         const codeSnap = await getDoc(doc(db, 'professor_codes', code));
         if (codeSnap.exists() && codeSnap.data().active !== false) {
-          return { valid: true, code, isDev: false, docRef: doc(db, 'professor_codes', code) };
+          return { valid: true, code, isDev: false };
         }
       } catch (err) {
-        console.warn('Could not verify code from Firestore:', err.message);
+        console.warn('Code verification fallback:', err.message);
       }
 
-      return { valid: false, reason: 'الرمز السري غير صحيح! هذا الرمز يُمنح حصرياً من طرف مطور المنصة.' };
+      return { valid: false, reason: 'الرمز السري غير صحيح! يرجى التأكد من الرمز الممنوح لك.' };
     }
 
     // Auth Mode Switching
@@ -722,7 +775,7 @@
       const isReg = mode === 'register';
       document.getElementById('register-fields').classList.toggle('hidden', !isReg);
       document.getElementById('auth-submit-btn').textContent = isReg
-        ? 'إنشاء الحساب وحفظه في قاعدة البيانات'
+        ? 'إنشاء الحساب والدخول مباشرة'
         : 'الدخول إلى الفضاء الجامعي';
 
       const tabLogin = document.getElementById('tab-login');
@@ -778,22 +831,23 @@
     function formatFirebaseError(err) {
       const code = err?.code || '';
       if (code === 'permission-denied' || (err?.message || '').includes('Missing or insufficient permissions')) {
-        document.getElementById('rules-warning-banner')?.classList.remove('hidden');
-        return 'خطأ صلاحيات قاعدة البيانات (Missing or insufficient permissions): يرجى نشر قواعد Firestore Rules في لوحة تحكم Firebase.';
+        return 'يرجى التأكد من تفعيل صلاحيات قاعدة البيانات (Firestore Rules).';
       }
-      if (code === 'auth/email-already-in-use') return 'هذا البريد الإلكتروني مسجل مسبقاً. اضغط على تبويب "تسجيل الدخول".';
+      if (code === 'auth/email-already-in-use') return 'هذا البريد الإلكتروني مسجل مسبقاً. اختر تبويب "تسجيل الدخول".';
       if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
         return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
       }
       if (code === 'auth/weak-password') return 'كلمة المرور يجب أن تتكون من 6 أحرف على الأقل.';
       if (code === 'auth/unauthorized-domain') {
-        return 'النطاق غير مصرح به في Firebase: أضف رابط GitHub Pages داخل Authentication -> Settings -> Authorized domains.';
+        return 'يرجى إضافة نطاق GitHub Pages في إعدادات Authentication -> Authorized domains.';
       }
       if (code === 'auth/popup-closed-by-user') return 'تم إغلاق نافذة تسجيل الدخول عبر Google.';
       return `حدث خطأ: ${err.message}`;
     }
 
-    // Email & Password Login / Registration
+    // =========================================================
+    // FIXED REGISTRATION: NO DUPLICATE MODAL AFTER EMAIL SIGNUP
+    // =========================================================
     window.handleAuthSubmit = async (e) => {
       e.preventDefault();
       const email = document.getElementById('auth-email').value.trim();
@@ -814,7 +868,6 @@
           let validatedCode = '';
           let isDev = false;
 
-          // Enforce secret code check BEFORE creating professor account
           if (role === 'professor') {
             const rawCode = document.getElementById('reg-prof-code').value;
             const check = await validateProfessorSecretCode(rawCode);
@@ -831,11 +884,13 @@
           const specialty = document.getElementById('reg-specialty').value.trim() || 'اقتصاد نقدي ومالي';
           const level = role === 'professor' ? 'هيئة التدريس' : document.getElementById('reg-level').value;
 
+          // Prevent onAuthStateChanged from opening onboarding modal before setDoc finishes!
+          window.appState.isRegisteringWithEmail = true;
+
           const cred = await createUserWithEmailAndPassword(auth, email, password);
           await updateProfile(cred.user, { displayName: fullName });
 
-          // Save user academic profile in Cloud Firestore
-          await setDoc(doc(db, 'users', cred.user.uid), {
+          const userProfileData = {
             uid: cred.user.uid,
             fullName,
             email,
@@ -849,15 +904,22 @@
             level,
             authProvider: 'password',
             createdAt: serverTimestamp()
-          });
+          };
 
+          await setDoc(doc(db, 'users', cred.user.uid), userProfileData);
+
+          window.appState.isRegisteringWithEmail = false;
           if (isDev) window.appState.devUnlocked = true;
-          window.showToast('تم إنشاء الحساب وحفظ بياناتك بنجاح!', 'success');
+
+          document.getElementById('onboarding-modal').classList.add('hidden');
+          window.showToast('تم إنشاء حسابك وحفظ معلوماتك بنجاح!', 'success');
+          await loadUserProfile(cred.user);
         } else {
           await signInWithEmailAndPassword(auth, email, password);
           window.showToast('مرحباً بعودتك إلى فضائك الجامعي!', 'success');
         }
       } catch (err) {
+        window.appState.isRegisteringWithEmail = false;
         console.error(err);
         window.showToast(formatFirebaseError(err), 'error');
       } finally {
@@ -866,7 +928,7 @@
       }
     };
 
-    // Google Sign-In
+    // Google Sign-In (Onboarding modal ONLY appears if user has never registered before)
     window.loginWithGoogle = async () => {
       try {
         const result = await signInWithPopup(auth, googleProvider);
@@ -876,6 +938,7 @@
           document.getElementById('onb-name').value = user.displayName || '';
           document.getElementById('onboarding-modal').classList.remove('hidden');
         } else {
+          document.getElementById('onboarding-modal').classList.add('hidden');
           window.showToast(`أهلاً بك ${userDoc.data().fullName}`, 'success');
         }
       } catch (err) {
@@ -958,78 +1021,322 @@
       window.appState.unsubscribers.forEach(unsub => unsub());
       window.appState.unsubscribers = [];
       window.appState.profile = null;
+      document.getElementById('onboarding-modal').classList.add('hidden');
       await signOut(auth);
       window.showToast('تم تسجيل الخروج بأمان.', 'info');
     };
 
-    // Seed Starter Academic Data once if Firestore is empty
-    async function seedInitialDataIfEmpty() {
+    // =========================================================
+    // DIRECT FILE & VIDEO UPLOAD HELPER (Firebase Storage + Smart Fallback)
+    // =========================================================
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadFileToPlatform(file, folderPath, onProgress) {
+      // Attempt 1: Firebase Cloud Storage (Supports full MP4 videos, large PDFs, documents)
       try {
-        const metaRef = doc(db, 'meta', 'initialSeed');
-        const metaSnap = await getDoc(metaRef);
-        if (metaSnap.exists()) return;
+        const safeName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+        const storageRef = ref(storage, `${folderPath}/${safeName}`);
+        const uploadTask = uploadBytesResumable(storageRef, file);
 
-        await setDoc(metaRef, { seededAt: serverTimestamp(), university: 'جامعة الشاذلي بن جديد - الطارف' });
-
-        await addDoc(collection(db, 'announcements'), {
-          type: 'delay',
-          module: 'السياسة النقدية والبنوك',
-          title: 'تنبيه: تأخر عن محاضرة اليوم بـ 30 دقيقة',
-          details: 'أعلم طلبة ماستر 1 اقتصاد نقدي ومالي أن محاضرة اليوم ستنطلق على الساعة 10:30 صباحاً بالمدرج ب بدلاً من 10:00.',
-          authorName: 'د. عبد الرحمان بن سالم',
-          createdAt: serverTimestamp()
-        });
-
-        await addDoc(collection(db, 'courses'), {
-          module: 'السياسة النقدية والبنوك',
-          title: 'المحاضرة 01: أدوات السياسة النقدية الحديثة في الجزائر',
-          resourceType: 'PDF',
-          url: 'https://www.bank-of-algeria.dz/',
-          summary: 'ملف PDF شامل يتضمن محاور المحاضرة الأولى، آليات السوق المفتوحة، والاحتياطي الإجباري.',
-          authorName: 'د. عبد الرحمان بن سالم',
-          createdAt: serverTimestamp()
-        });
-
-        await addDoc(collection(db, 'assignments'), {
-          module: 'السياسة النقدية والبنوك',
-          title: 'بحث تطبيقي: دور الرقمنة المصرفية في تعزيز الشمول المالي بالجزائر',
-          workType: 'عمل جماعي (فوج من 3 طلبة)',
-          deadline: '2026-12-25',
-          instructions: 'يرجى رفع رابط ملف البحث (Google Drive أو PDF) مع ذكر أسماء أعضاء الفوج في خانة الوصف.',
-          authorName: 'د. عبد الرحمان بن سالم',
-          createdAt: serverTimestamp()
-        });
-
-        await addDoc(collection(db, 'discussions'), {
-          module: 'السياسة النقدية والبنوك',
-          content: 'السلام عليكم أستاذ، هل المراجع الإحصائية لسنة 2025 مطلوبة في المحور الثاني من البحث أم نكتفي بالإطار النظري؟',
-          isAnonymous: true,
-          authorId: 'seed-student',
-          authorName: 'طالب مجهول الهوية',
-          authorRole: 'student',
-          replies: [
-            {
-              authorName: 'د. عبد الرحمان بن سالم',
-              authorRole: 'professor',
-              text: 'وعليكم السلام، نعم إدراج إحصائيات 2025 يمنح بحثكم قيمة تطبيقية ممتازة وعلامة إضافية.'
+        const downloadURL = await new Promise((resolve, reject) => {
+          const timeoutId = setTimeout(() => reject(new Error('storage-timeout')), 12000);
+          uploadTask.on(
+            'state_changed',
+            (snapshot) => {
+              const pct = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+              if (onProgress) onProgress(pct);
+            },
+            (err) => {
+              clearTimeout(timeoutId);
+              reject(err);
+            },
+            async () => {
+              clearTimeout(timeoutId);
+              const url = await getDownloadURL(uploadTask.snapshot.ref);
+              resolve(url);
             }
-          ],
-          createdAt: serverTimestamp()
+          );
         });
-      } catch (e) {
-        console.warn('Seed note:', e.message);
+
+        return {
+          url: downloadURL,
+          fileName: file.name,
+          fileSize: file.size,
+          mimeType: file.type
+        };
+      } catch (storageErr) {
+        console.warn('Firebase Storage fallback check:', storageErr.message);
+        // Attempt 2: Direct Base64 embedding for files <= 750 KB if Storage isn't enabled yet
+        if (file.size <= 750 * 1024) {
+          if (onProgress) onProgress(100);
+          const dataUrl = await fileToBase64(file);
+          return {
+            url: dataUrl,
+            fileName: file.name,
+            fileSize: file.size,
+            mimeType: file.type
+          };
+        }
+        throw new Error('لرفع الفيديوهات والملفات الكبيرة (أكبر من 750KB)، يرجى تفعيل خدمة Storage في لوحة تحكم Firebase (Build -> Storage -> Get started).');
       }
     }
 
-    // Real-time Firestore Listeners with Safe Error Handling (Never freezes app)
+    // In-App Media & Document Viewer
+    window.openMediaViewer = (courseId) => {
+      const course = window.appState.courses.find(c => c.id === courseId);
+      if (!course) return;
+      openGenericMediaModal(course.title, `المقياس: ${course.module} • الأستاذ: ${course.authorName}`, course.url, course.mimeType || '', course.fileName || course.title);
+    };
+
+    window.openSubmissionViewer = (subId) => {
+      const sub = window.appState.submissions.find(s => s.id === subId);
+      if (!sub) return;
+      openGenericMediaModal(`بحث الطالب: ${sub.studentName}`, sub.members ? `أعضاء الفوج: ${sub.members}` : 'بحث فردي', sub.link, sub.mimeType || '', sub.fileName || 'research_file');
+    };
+
+    function openGenericMediaModal(title, subtitle, url, mimeType, fileName) {
+      document.getElementById('mv-title').textContent = title;
+      document.getElementById('mv-subtitle').textContent = subtitle;
+      const dlBtn = document.getElementById('mv-download-btn');
+      dlBtn.href = url;
+      dlBtn.setAttribute('download', fileName || 'document');
+
+      const body = document.getElementById('mv-body');
+      const isVideo = mimeType.startsWith('video/') || /\.(mp4|webm|ogg|mov)(\?|$)/i.test(url) || url.startsWith('data:video/');
+      const isImage = mimeType.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp)(\?|$)/i.test(url) || url.startsWith('data:image/');
+      const isPdf = mimeType === 'application/pdf' || /\.pdf(\?|$)/i.test(url) || url.startsWith('data:application/pdf');
+
+      if (isVideo) {
+        body.innerHTML = `<video src="${url}" controls autoplay class="w-full max-h-[72vh] rounded-xl bg-black"></video>`;
+      } else if (isImage) {
+        body.innerHTML = `<img src="${url}" alt="${escapeHTML(title)}" class="max-h-[72vh] w-auto rounded-xl object-contain" />`;
+      } else if (isPdf) {
+        body.innerHTML = `<iframe src="${url}" class="w-full h-[72vh] rounded-xl bg-white"></iframe>`;
+      } else {
+        body.innerHTML = `
+          <div class="p-8 text-center space-y-4">
+            <div class="text-5xl">📄</div>
+            <p class="text-sm font-bold text-slate-200">الملف جاهز للتحميل والمعاينة على جهازك</p>
+            <p class="text-xs text-slate-400 font-latin">${escapeHTML(fileName)}</p>
+            <a href="${url}" download="${escapeHTML(fileName)}" target="_blank" rel="noopener" class="inline-block px-6 py-3 rounded-2xl bento-gradient text-white font-extrabold text-xs">
+              ⬇️ تحميل الملف الآن
+            </a>
+          </div>
+        `;
+      }
+
+      document.getElementById('media-viewer-modal').classList.remove('hidden');
+    }
+
+    window.closeMediaViewer = () => {
+      document.getElementById('mv-body').innerHTML = '';
+      document.getElementById('media-viewer-modal').classList.add('hidden');
+    };
+
+    // =========================================================
+    // AI LESSON SUMMARIZER ENGINE (STUDENTS ONLY)
+    // =========================================================
+    async function extractTextFromPdfUrl(url) {
+      if (!window.pdfjsLib) return '';
+      try {
+        const loadingTask = window.pdfjsLib.getDocument(url);
+        const pdf = await loadingTask.promise;
+        let fullText = '';
+        const maxPages = Math.min(pdf.numPages, 15);
+        for (let i = 1; i <= maxPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          const strings = content.items.map(item => item.str);
+          fullText += strings.join(' ') + '\n';
+        }
+        return fullText.trim();
+      } catch (e) {
+        console.warn('PDF text extraction note:', e.message);
+        return '';
+      }
+    }
+
+    function generateSmartArabicSummary(title, moduleName, rawText) {
+      const clean = (rawText || '').replace(/\s+/g, ' ').trim();
+      const sentences = clean
+        .split(/[.!؟\n]+/)
+        .map(s => s.trim())
+        .filter(s => s.length >= 22);
+
+      // Extract frequent academic keywords (Arabic & Latin >= 4 chars)
+      const stopWords = new Set(['الذي', 'التي', 'الذين', 'هذا', 'هذه', 'ذلك', 'تلك', 'هناك', 'حيث', 'خلال', 'ضمن', 'حول', 'بين', 'على', 'إلى', 'من', 'في', 'عن', 'مع', 'كما', 'أو', 'ثم', 'أن', 'إن', 'كان', 'كانت', 'يتم', 'تتم', 'يمكن', 'خلال', 'بشكل', 'أهم', 'المقياس', 'الدرس', 'المحاضرة']);
+      const words = clean.match(/[\u0600-\u06FFa-zA-Z]{4,}/g) || [];
+      const freq = {};
+      words.forEach(w => {
+        const lw = w.toLowerCase();
+        if (!stopWords.has(lw)) freq[lw] = (freq[lw] || 0) + 1;
+      });
+
+      const topTerms = Object.entries(freq)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8)
+        .map(([term]) => term);
+
+      // Score sentences by keyword density
+      const scored = sentences.map((s, idx) => {
+        let score = idx === 0 ? 3 : 0;
+        topTerms.forEach(t => {
+          if (s.toLowerCase().includes(t)) score += 2;
+        });
+        if (/(تعريف|مفهوم|أهداف|أهمية|أنواع|مراحل|آليات|نتائج|خلاصة|قانون|نظرية|سياسة)/.test(s)) score += 3;
+        return { s, score, idx };
+      });
+
+      const bestSentences = scored
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 5)
+        .sort((a, b) => a.idx - b.idx)
+        .map(item => item.s);
+
+      const executiveSummary = bestSentences.length > 0
+        ? bestSentences.slice(0, 2).join('. ') + '.'
+        : `يتناول هذا الدرس في مقياس "${moduleName}" المحاور الأساسية لموضوع "${title}"، ويركز على الإطار المفاهيمي والتطبيقي للمادة.`;
+
+      const keyPoints = bestSentences.length > 0
+        ? bestSentences
+        : [
+            `فهم الإطار العام والأسس النظرية لموضوع: ${title}.`,
+            `تحليل الآليات والأدوات المرتبطة بمقياس ${moduleName}.`,
+            `ربط المفاهيم الأكاديمية بالجانب التطبيقي والنماذج العملية.`
+          ];
+
+      const examQuestions = [
+        `س1: اشرح بإيجاز المفهوم الأساسي وأهمية "${title}" في إطار مقياس ${moduleName}؟`,
+        topTerms[0] ? `س2: ما الدور الذي يلعبه "${topTerms[0]}" وعلاقته بـ "${topTerms[1] || moduleName}"؟` : `س2: اذكر أهم العناصر والمراحل التي يرتكز عليها هذا الدرس؟`,
+        `س3: قارن بين الجوانب النظرية والتطبيقية الواردة في محاضرة "${title}"؟`
+      ];
+
+      return { executiveSummary, keyPoints, topTerms, examQuestions };
+    }
+
+    window.openAiLessonSummarizer = async (courseId) => {
+      // Strictly restricted to student accounts
+      if (window.appState.profile?.role !== 'student') {
+        window.showToast('هذه الميزة مخصصة لحسابات الطلبة فقط.', 'warning');
+        return;
+      }
+
+      const course = window.appState.courses.find(c => c.id === courseId);
+      if (!course) return;
+
+      document.getElementById('ai-lesson-title').textContent = `${course.title} (${course.module})`;
+      const body = document.getElementById('ai-modal-body');
+      body.innerHTML = `
+        <div class="py-12 flex flex-col items-center justify-center gap-3 text-center">
+          <div class="w-12 h-12 rounded-2xl ai-gradient animate-spin flex items-center justify-center text-white text-xl">✨</div>
+          <p class="font-extrabold text-sm">جاري قراءة محتوى الدرس وتحليله بالذكاء الاصطناعي...</p>
+          <span class="text-xs text-slate-400">استخراج الأفكار الجوهرية والمصطلحات وأسئلة المراجعة</span>
+        </div>
+      `;
+      document.getElementById('ai-summary-modal').classList.remove('hidden');
+
+      let extractedText = `${course.title}. ${course.summary || ''}. `;
+      if (course.extractedText) {
+        extractedText += course.extractedText;
+      } else if (course.url && ((course.mimeType || '').includes('pdf') || course.url.startsWith('data:application/pdf') || /\.pdf(\?|$)/i.test(course.url))) {
+        const pdfText = await extractTextFromPdfUrl(course.url);
+        if (pdfText) extractedText += '\n' + pdfText;
+      }
+
+      renderAiSummaryResult(course, extractedText);
+    };
+
+    function renderAiSummaryResult(course, sourceText) {
+      const result = generateSmartArabicSummary(course.title, course.module, sourceText);
+      const plainSummary = [
+        `ملخص درس: ${course.title} (${course.module})`,
+        `\n📌 الخلاصة التنفيذية:\n${result.executiveSummary}`,
+        `\n🎯 أهم النقاط والأفكار الرئيسية:\n${result.keyPoints.map((p, i) => `${i + 1}. ${p}`).join('\n')}`,
+        result.topTerms.length ? `\n🔑 المصطلحات المفتاحية:\n${result.topTerms.join(' • ')}` : '',
+        `\n📝 أسئلة متوقعة للمراجعة:\n${result.examQuestions.join('\n')}`
+      ].join('\n');
+
+      window.appState.lastAiSummaryText = plainSummary;
+
+      const body = document.getElementById('ai-modal-body');
+      body.innerHTML = `
+        <div class="p-4 rounded-2xl bg-purple-500/10 border border-purple-500/30 space-y-1.5">
+          <h4 class="text-xs font-black text-purple-400">📌 الخلاصة التنفيذية للدرس</h4>
+          <p class="text-xs sm:text-sm leading-relaxed text-slate-200">${escapeHTML(result.executiveSummary)}</p>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-2.5">
+          <h4 class="text-xs font-black text-sky-400">🎯 أهم الأفكار والمحاور المركّزة</h4>
+          <ul class="space-y-2 text-xs sm:text-sm text-slate-200 list-disc pr-5">
+            ${result.keyPoints.map(pt => `<li class="leading-relaxed">${escapeHTML(pt)}</li>`).join('')}
+          </ul>
+        </div>
+
+        ${result.topTerms.length > 0 ? `
+          <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-2">
+            <h4 class="text-xs font-black text-emerald-400">🔑 المصطلحات والمفاهيم المفتاحية</h4>
+            <div class="flex flex-wrap gap-2">
+              ${result.topTerms.map(t => `<span class="px-3 py-1 rounded-xl bg-emerald-500/15 text-emerald-300 text-xs font-bold">${escapeHTML(t)}</span>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-2">
+          <h4 class="text-xs font-black text-amber-400">📝 أسئلة ذكية لاختبار فهمك قبل الامتحان</h4>
+          <div class="space-y-1.5 text-xs text-slate-300">
+            ${result.examQuestions.map(q => `<p class="p-2.5 rounded-xl bg-slate-800/70">${escapeHTML(q)}</p>`).join('')}
+          </div>
+        </div>
+
+        <!-- Option for student to paste extra notes from the lecture/video for deeper AI summary -->
+        <div class="p-4 rounded-2xl bg-slate-900/50 border border-slate-800 space-y-2">
+          <label class="block text-xs font-extrabold text-slate-300">✍️ هل لديك فقرة أو نص إضافي من الدرس أو الفيديو تريد تلخيصه؟</label>
+          <textarea id="ai-custom-notes" rows="2" placeholder="ألصق هنا أي نص إضافي من المحاضرة وسيعيد الذكاء الاصطناعي صياغة الملخص فوراً..." class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-200"></textarea>
+          <button onclick="reSummarizeWithNotes('${course.id}')" class="px-4 py-2 rounded-xl ai-gradient text-white text-xs font-extrabold">
+            ✨ تحديث الملخص بالنص المضاف
+          </button>
+        </div>
+      `;
+    }
+
+    window.reSummarizeWithNotes = (courseId) => {
+      const course = window.appState.courses.find(c => c.id === courseId);
+      const notes = document.getElementById('ai-custom-notes')?.value.trim();
+      if (!course || !notes) {
+        window.showToast('يرجى لصق نص من الدرس أولاً.', 'warning');
+        return;
+      }
+      renderAiSummaryResult(course, `${course.title}. ${course.summary || ''}. ${notes}`);
+      window.showToast('تم تحديث الملخص الذكي بنجاح!', 'success');
+    };
+
+    window.copyAiSummary = () => {
+      if (!window.appState.lastAiSummaryText) return;
+      navigator.clipboard?.writeText(window.appState.lastAiSummaryText);
+      window.showToast('تم نسخ الملخص الذكي إلى الحافظة!', 'success');
+    };
+
+    window.closeAiModal = () => {
+      document.getElementById('ai-summary-modal').classList.add('hidden');
+    };
+
+    // =========================================================
+    // REALTIME FIRESTORE LISTENERS
+    // =========================================================
     function startRealtimeListeners() {
       window.appState.unsubscribers.forEach(u => u());
       window.appState.unsubscribers = [];
 
       const safeListen = (qRef, handler) => {
         const unsub = onSnapshot(qRef, handler, (err) => {
-          console.error('Firestore listener error:', err);
-          formatFirebaseError(err);
+          console.error('Firestore listener:', err.message);
         });
         window.appState.unsubscribers.push(unsub);
       };
@@ -1080,16 +1387,20 @@
       try {
         const snap = await getDoc(doc(db, 'users', user.uid));
         if (!snap.exists()) {
-          document.getElementById('auth-view').classList.remove('hidden');
-          document.getElementById('onb-name').value = user.displayName || '';
-          document.getElementById('onboarding-modal').classList.remove('hidden');
+          // Only show onboarding if user authenticated via Google and has no profile yet
+          const isGoogleUser = user.providerData?.some(p => p.providerId === 'google.com');
+          if (isGoogleUser) {
+            document.getElementById('auth-view').classList.remove('hidden');
+            document.getElementById('onb-name').value = user.displayName || '';
+            document.getElementById('onboarding-modal').classList.remove('hidden');
+          }
           return;
         }
         const profile = snap.data();
         window.appState.profile = profile;
         if (profile.isDeveloper) window.appState.devUnlocked = true;
 
-        // Update Sidebar
+        document.getElementById('onboarding-modal').classList.add('hidden');
         document.getElementById('sidebar-name').textContent = profile.fullName;
         document.getElementById('sidebar-avatar').textContent = (profile.fullName || 'U').charAt(0);
         const badge = document.getElementById('sidebar-role-badge');
@@ -1102,13 +1413,16 @@
         }
         document.getElementById('sidebar-dept').textContent = `${profile.department} • ${profile.level}`;
 
-        document.getElementById('rules-warning-banner')?.classList.add('hidden');
         document.getElementById('auth-view').classList.add('hidden');
         document.getElementById('app-view').classList.remove('hidden');
 
-        await seedInitialDataIfEmpty();
         startRealtimeListeners();
-        window.navigate('home');
+
+        if (window.location.hash === '#admin') {
+          window.navigate('developer');
+        } else {
+          window.navigate('home');
+        }
       } catch (err) {
         console.error('loadUserProfile error:', err);
         document.getElementById('app-view').classList.add('hidden');
@@ -1122,6 +1436,8 @@
       document.getElementById('global-loader').classList.add('hidden');
       window.appState.user = user;
       if (user) {
+        // Skip intermediate trigger while Email/Password registration is saving Firestore doc
+        if (window.appState.isRegisteringWithEmail) return;
         await loadUserProfile(user);
       } else {
         document.getElementById('app-view').classList.add('hidden');
@@ -1153,6 +1469,12 @@
       return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
 
+    function formatFileSize(bytes) {
+      if (!bytes) return '';
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
     function renderCurrentView() {
       const { currentTab, profile } = window.appState;
       if (!profile) return;
@@ -1163,13 +1485,13 @@
       const titles = {
         home: ['الرئيسية والخدمات الجامعية', `${profile.university} • ${profile.faculty}`],
         announcements: ['الإشعارات الفورية للغياب والتأخر', 'تنبيهات آنية لتجنب التنقلات غير الضرورية ومتابعة التغييرات'],
-        courses: ['نشر الدروس والمحاضرات حسب المقاييس', 'ملفات PDF، فيديوهات الشرح، والمراجع العلمية'],
-        assignments: ['فضاء البحوث والواجبات الأكاديمية', 'تكليفات فردية وجماعية مع التقييم والملاحظات'],
+        courses: ['الدروس والمحاضرات حسب المقاييس', profile.role === 'student' ? 'تصفح المحاضرات والفيديوهات ولخّص الدروس بالذكاء الاصطناعي' : 'ارفع ملفات PDF وفيديوهات الشرح مباشرة للطلبة'],
+        assignments: ['فضاء البحوث والواجبات الأكاديمية', 'تكليفات فردية وجماعية مع رفع الملفات والتقييم'],
         discussions: ['مجموعة القسم والنقاشات العلمية', 'تواصل مباشر مع إمكانية طرح الأسئلة دون إظهار الهوية 🔒'],
         messages: ['الرسائل الخاصة بين الطالب والأستاذ', 'استفسارات بيداغوجية مباشرة ومؤمنة'],
         schedule: ['الرزنامة وجدول الحصص', 'تنظيم المحاضرات ومواعيد الاختبارات وتسليم البحوث'],
-        security: ['حسابي الجامعي وإعدادات الأمان', 'إدارة المصادقة عبر Google وإعادة تعيين كلمة المرور'],
-        developer: ['لوحة تحكم مطور المنصة', 'توليد وإدارة الرموز السرية لتفعيل حسابات الأساتذة']
+        security: ['حسابي الجامعي وإعدادات الأمان', 'إدارة المصادقة وكلمة المرور'],
+        developer: ['الإدارة الخاصة للمنصة', 'إدارة رموز تفعيل حسابات الأساتذة']
       };
       titleEl.textContent = titles[currentTab][0];
       subEl.textContent = titles[currentTab][1];
@@ -1209,14 +1531,14 @@
                   + إرسال إشعار غياب / تأخر
                 </button>
                 <button onclick="navigate('courses')" class="px-4 py-2.5 rounded-xl bg-slate-950/30 backdrop-blur-md text-white font-bold text-xs border border-white/25 hover:bg-slate-950/40 transition">
-                  + نشر درس جديد
+                  + رفع درس أو فيديو
                 </button>
               ` : `
-                <button onclick="navigate('discussions')" class="px-4 py-2.5 rounded-xl bg-white text-brand-700 font-extrabold text-xs shadow-lg hover:bg-slate-100 transition">
-                  🔒 اطرح سؤالاً مجهول الهوية
+                <button onclick="navigate('courses')" class="px-4 py-2.5 rounded-xl bg-white text-brand-700 font-extrabold text-xs shadow-lg hover:bg-slate-100 transition">
+                  ✨ تلخيص الدروس بالذكاء الاصطناعي
                 </button>
-                <button onclick="navigate('assignments')" class="px-4 py-2.5 rounded-xl bg-slate-950/30 backdrop-blur-md text-white font-bold text-xs border border-white/25 hover:bg-slate-950/40 transition">
-                  📤 تسليم بحث
+                <button onclick="navigate('discussions')" class="px-4 py-2.5 rounded-xl bg-slate-950/30 backdrop-blur-md text-white font-bold text-xs border border-white/25 hover:bg-slate-950/40 transition">
+                  🔒 اطرح سؤالاً مجهول الهوية
                 </button>
               `}
             </div>
@@ -1246,7 +1568,7 @@
           <div onclick="navigate('courses')" class="cursor-pointer glass-card rounded-2xl p-4">
             <div class="text-2xl mb-1">📚</div>
             <div class="text-2xl font-black">${courses.length}</div>
-            <div class="text-xs text-slate-500 dark:text-slate-400 font-bold">دروس ومحاضرات منشورة</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 font-bold">دروس ومحاضرات مرفوعة</div>
           </div>
           <div onclick="navigate('assignments')" class="cursor-pointer glass-card rounded-2xl p-4">
             <div class="text-2xl mb-1">📝</div>
@@ -1271,8 +1593,8 @@
             <div onclick="navigate('courses')" class="cursor-pointer glass-card rounded-2xl p-5 flex items-start gap-4">
               <div class="w-12 h-12 rounded-2xl bg-sky-500/15 text-sky-500 flex items-center justify-center text-2xl shrink-0">📑</div>
               <div>
-                <h4 class="font-extrabold text-sm">الملخصات والدروس</h4>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">محاضرات PDF، فيديوهات شرح، ومراجع منظمة حسب المقاييس.</p>
+                <h4 class="font-extrabold text-sm">الدروس والفيديوهات التعليمية</h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${isProf ? 'رفع ملفات PDF وفيديوهات الشرح مباشرة على المنصة.' : 'مشاهدة وتحميل الدروس مع التلخيص بالذكاء الاصطناعي.'}</p>
               </div>
             </div>
 
@@ -1280,7 +1602,7 @@
               <div class="w-12 h-12 rounded-2xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center text-2xl shrink-0">🎓</div>
               <div>
                 <h4 class="font-extrabold text-sm">البحوث والواجبات</h4>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">إرسال البحوث الفردية والجماعية واستلام تصحيح وملاحظات الأستاذ.</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">رفع ملفات البحوث الفردية والجماعية واستلام تصحيح وملاحظات الأستاذ.</p>
               </div>
             </div>
 
@@ -1413,51 +1735,72 @@
       }
     };
 
-    // 3. COURSES & MODULES VIEW
+    // =========================================================
+    // 3. COURSES & MODULES VIEW (DIRECT FILE/VIDEO UPLOAD + STUDENT AI SUMMARIZER)
+    // =========================================================
     function renderCoursesView() {
       const { profile, courses, selectedModuleFilter } = window.appState;
       const isProf = profile.role === 'professor';
+      const isStudent = profile.role === 'student';
       const modules = ['الكل', ...new Set(courses.map(c => c.module).filter(Boolean))];
       const filtered = selectedModuleFilter === 'الكل' ? courses : courses.filter(c => c.module === selectedModuleFilter);
 
       return `
         ${isProf ? `
           <div class="glass-card rounded-3xl p-6 border border-sky-500/30">
-            <h3 class="text-base font-black mb-4">📚 نشر درس، ملخص PDF أو فيديو شرح</h3>
-            <form onsubmit="createCourse(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <h3 class="text-base font-black mb-4">📤 رفع درس، ملخص PDF أو فيديو شرح مباشرة على المنصة</h3>
+            <form onsubmit="createCourse(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label class="block text-xs font-bold mb-1">اسم المقياس</label>
                 <input type="text" id="course-module" value="${escapeHTML(profile.specialty)}" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-bold">
               </div>
               <div>
-                <label class="block text-xs font-bold mb-1">نوع المحتوى</label>
+                <label class="block text-xs font-bold mb-1">نوع المحتوى البيداغوجي</label>
                 <select id="course-type" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-bold">
-                  <option value="PDF">📄 محاضرة / ملخص PDF</option>
-                  <option value="Video">🎥 فيديو شرح</option>
+                  <option value="PDF">📄 محاضرة / ملخص PDF أو مستند</option>
+                  <option value="Video">🎥 فيديو شرح (MP4 / WebM)</option>
                   <option value="Reference">📖 مرجع علمي</option>
                 </select>
               </div>
-              <div>
-                <label class="block text-xs font-bold mb-1">رابط الملف أو الفيديو (Drive / YouTube)</label>
-                <input type="url" id="course-url" required placeholder="https://..." dir="ltr" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-left font-latin">
-              </div>
-              <div class="md:col-span-3">
+              <div class="md:col-span-2">
                 <label class="block text-xs font-bold mb-1">عنوان المحاضرة أو الدرس</label>
                 <input type="text" id="course-title" required placeholder="مثال: المحاضرة الثالثة - التوازن النقدي الكلي" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm">
               </div>
-              <div class="md:col-span-3">
-                <label class="block text-xs font-bold mb-1">وصف مختصر للمحتوى</label>
-                <input type="text" id="course-summary" required placeholder="أهم النقاط التي يتناولها الدرس..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm">
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold mb-1">ملخص ومحتوى الدرس (يُعرض للطلبة ويساعدهم في المراجعة)</label>
+                <textarea id="course-summary" rows="2" required placeholder="اكتب ملخص المحاضرة وأهم النقاط التي يتناولها الدرس..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm"></textarea>
               </div>
-              <div class="md:col-span-3 flex justify-end">
-                <button type="submit" class="px-6 py-2.5 rounded-xl bento-gradient text-white font-extrabold text-xs shadow-lg">
-                  نشر المحتوى في فضاء المقياس
+
+              <!-- Direct File / Video Dropzone -->
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold mb-1.5">اختر الملف أو الفيديو من حاسوبك لرفعه مباشرة</label>
+                <label for="course-file-input" class="cursor-pointer flex flex-col items-center justify-center p-5 rounded-2xl border-2 border-dashed border-brand-500/40 bg-brand-500/5 hover:bg-brand-500/10 transition text-center">
+                  <span class="text-3xl mb-1.5">📁🎥</span>
+                  <span id="course-file-label" class="text-xs font-extrabold text-brand-400">اضغط هنا لاختيار ملف PDF أو فيديو شرح أو مستند من جهازك</span>
+                  <span class="text-[11px] text-slate-400 mt-1">يدعم PDF, MP4, WebM, DOCX, PPTX, والصور</span>
+                  <input type="file" id="course-file-input" required accept=".pdf,.doc,.docx,.ppt,.pptx,.mp4,.webm,.mov,.jpg,.jpeg,.png" class="hidden" onchange="handleCourseFileSelected(this)">
+                </label>
+                <div id="course-upload-progress-wrap" class="hidden mt-2.5 space-y-1">
+                  <div class="flex justify-between text-[11px] font-bold text-sky-400">
+                    <span>جاري رفع الملف إلى المنصة...</span>
+                    <span id="course-upload-pct">0%</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                    <div id="course-upload-bar" class="h-full bento-gradient transition-all duration-200" style="width: 0%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="md:col-span-2 flex justify-end">
+                <button type="submit" id="course-submit-btn" class="px-6 py-3 rounded-xl bento-gradient text-white font-extrabold text-xs shadow-lg">
+                  رفع ونشر الدرس في فضاء المقياس
                 </button>
               </div>
             </form>
           </div>
         ` : ''}
 
+        <!-- Module Filter Pills -->
         <div class="flex items-center gap-2 overflow-x-auto pb-1 custom-scroll">
           ${modules.map(m => `
             <button onclick="setModuleFilter('${escapeHTML(m)}')" class="px-4 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${selectedModuleFilter === m ? 'bento-gradient text-white shadow-md' : 'glass hover:border-brand-500/40'}">
@@ -1466,11 +1809,13 @@
           `).join('')}
         </div>
 
+        <!-- Courses Grid -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${filtered.length === 0 ? `<div class="md:col-span-2 glass-card rounded-2xl p-8 text-center text-sm text-slate-400">لا توجد دروس منشورة في هذا المقياس حالياً.</div>` : ''}
           ${filtered.map(c => {
             const badge = c.resourceType === 'Video' ? ['🎥 فيديو شرح', 'bg-rose-500/15 text-rose-500']
               : c.resourceType === 'Reference' ? ['📖 مرجع علمي', 'bg-emerald-500/15 text-emerald-500']
-              : ['📄 ملف PDF', 'bg-sky-500/15 text-sky-500'];
+              : ['📄 ملف درس', 'bg-sky-500/15 text-sky-500'];
             return `
               <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-4">
                 <div class="space-y-2">
@@ -1480,13 +1825,23 @@
                   </div>
                   <h4 class="font-black text-base">${escapeHTML(c.title)}</h4>
                   <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">${escapeHTML(c.summary)}</p>
+                  ${c.fileName ? `
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-[11px] text-slate-400 font-latin">
+                      📎 ${escapeHTML(c.fileName)} ${c.fileSize ? `(${formatFileSize(c.fileSize)})` : ''}
+                    </div>
+                  ` : ''}
                 </div>
-                <div class="pt-3 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between">
+                <div class="pt-3 border-t border-slate-200/60 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2">
                   <span class="text-[11px] text-slate-400">الأستاذ: ${escapeHTML(c.authorName)}</span>
-                  <div class="flex items-center gap-2">
-                    <a href="${escapeHTML(c.url)}" target="_blank" rel="noopener" class="px-3.5 py-1.5 rounded-xl bento-gradient text-white text-xs font-extrabold shadow-sm hover:opacity-90">
-                      معاينة وتحميل ↗
-                    </a>
+                  <div class="flex flex-wrap items-center gap-2">
+                    ${isStudent ? `
+                      <button onclick="openAiLessonSummarizer('${c.id}')" class="px-3 py-1.5 rounded-xl ai-gradient text-white text-xs font-extrabold shadow-sm hover:opacity-90 flex items-center gap-1">
+                        ✨ تلخيص بالذكاء الاصطناعي
+                      </button>
+                    ` : ''}
+                    <button onclick="openMediaViewer('${c.id}')" class="px-3.5 py-1.5 rounded-xl bento-gradient text-white text-xs font-extrabold shadow-sm hover:opacity-90">
+                      ${c.resourceType === 'Video' ? '▶️ مشاهدة الفيديو' : '👁️ عرض وتحميل'}
+                    </button>
                     ${isProf ? `<button onclick="deleteDocItem('courses', '${c.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 text-rose-500 text-xs font-bold">حذف</button>` : ''}
                   </div>
                 </div>
@@ -1497,6 +1852,14 @@
       `;
     }
 
+    window.handleCourseFileSelected = (input) => {
+      const file = input.files?.[0];
+      const label = document.getElementById('course-file-label');
+      if (file && label) {
+        label.textContent = `✅ تم اختيار: ${file.name} (${formatFileSize(file.size)})`;
+      }
+    };
+
     window.setModuleFilter = (mod) => {
       window.appState.selectedModuleFilter = mod;
       renderCurrentView();
@@ -1505,24 +1868,55 @@
     window.createCourse = async (e) => {
       e.preventDefault();
       const { profile } = window.appState;
+      const fileInput = document.getElementById('course-file-input');
+      const file = fileInput.files?.[0];
+      if (!file) {
+        window.showToast('يرجى اختيار ملف الدرس أو الفيديو لرفعه.', 'warning');
+        return;
+      }
+
+      const btn = document.getElementById('course-submit-btn');
+      const progWrap = document.getElementById('course-upload-progress-wrap');
+      const progBar = document.getElementById('course-upload-bar');
+      const progPct = document.getElementById('course-upload-pct');
+
+      btn.disabled = true;
+      btn.textContent = 'جاري الرفع...';
+      progWrap.classList.remove('hidden');
+
       try {
+        const uploaded = await uploadFileToPlatform(file, 'courses', (pct) => {
+          progBar.style.width = `${pct}%`;
+          progPct.textContent = `${pct}%`;
+        });
+
         await addDoc(collection(db, 'courses'), {
           module: document.getElementById('course-module').value.trim(),
           resourceType: document.getElementById('course-type').value,
-          url: document.getElementById('course-url').value.trim(),
+          url: uploaded.url,
+          fileName: uploaded.fileName,
+          fileSize: uploaded.fileSize,
+          mimeType: uploaded.mimeType,
           title: document.getElementById('course-title').value.trim(),
           summary: document.getElementById('course-summary').value.trim(),
           authorName: profile.fullName,
           createdAt: serverTimestamp()
         });
+
         e.target.reset();
-        window.showToast('تم نشر المحاضرة بنجاح!', 'success');
+        window.showToast('تم رفع ونشر الدرس بنجاح!', 'success');
       } catch (err) {
-        window.showToast(formatFirebaseError(err), 'error');
+        window.showToast(err.message || formatFirebaseError(err), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'رفع ونشر الدرس في فضاء المقياس';
+        progWrap.classList.add('hidden');
       }
     };
 
-    // 4. ASSIGNMENTS & RESEARCH VIEW
+    // =========================================================
+    // 4. ASSIGNMENTS & RESEARCH VIEW (DIRECT FILE UPLOAD FOR STUDENTS)
+    // =========================================================
     function renderAssignmentsView() {
       const { profile, assignments, submissions } = window.appState;
       const isProf = profile.role === 'professor';
@@ -1553,7 +1947,7 @@
               </div>
               <div class="md:col-span-3">
                 <label class="block text-xs font-bold mb-1">التعليمات ومنهجية الإنجاز</label>
-                <input type="text" id="asg-instructions" required placeholder="مثال: صيغة PDF لا تتجاوز 15 صفحة، يُرفع عبر رابط Drive..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm">
+                <input type="text" id="asg-instructions" required placeholder="مثال: صيغة PDF لا تتجاوز 15 صفحة، يُرفع مباشرة هنا..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm">
               </div>
               <div class="md:col-span-3 flex justify-end">
                 <button type="submit" class="px-6 py-2.5 rounded-xl bento-gradient text-white font-extrabold text-xs shadow-lg">
@@ -1565,6 +1959,7 @@
         ` : ''}
 
         <div class="space-y-5">
+          ${assignments.length === 0 ? `<div class="glass-card rounded-2xl p-8 text-center text-sm text-slate-400">لا توجد بحوث أو واجبات مطلوبة حالياً.</div>` : ''}
           ${assignments.map(asg => {
             const asgSubs = submissions.filter(s => s.assignmentId === asg.id);
             return `
@@ -1585,22 +1980,27 @@
                   <p class="text-[11px] text-slate-400 mt-1">الأستاذ المكلف: ${escapeHTML(asg.authorName)}</p>
                 </div>
 
+                <!-- Student Direct File Upload Box -->
                 ${!isProf ? `
                   <form onsubmit="submitResearch(event, '${asg.id}')" class="p-4 rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 space-y-3">
-                    <p class="text-xs font-extrabold text-sky-500">📤 إرسال بحثك عبر المنصة</p>
+                    <p class="text-xs font-extrabold text-sky-500">📤 رفع ملف بحثك مباشرة إلى الأستاذ</p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <input type="url" id="sub-link-${asg.id}" required placeholder="رابط ملف البحث (Google Drive / PDF)" dir="ltr" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs text-left font-latin">
+                      <label for="sub-file-${asg.id}" class="cursor-pointer px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-dashed border-sky-500/50 text-xs font-bold text-sky-400 flex items-center justify-center gap-2">
+                        <span>📎</span>
+                        <span id="sub-file-label-${asg.id}">اختر ملف البحث (PDF / Word)</span>
+                        <input type="file" id="sub-file-${asg.id}" required accept=".pdf,.doc,.docx,.ppt,.pptx,.zip" class="hidden" onchange="document.getElementById('sub-file-label-${asg.id}').textContent = '✅ ' + this.files[0].name">
+                      </label>
                       <input type="text" id="sub-members-${asg.id}" placeholder="أسماء أعضاء الفوج (في حالة العمل الجماعي)" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs">
                     </div>
-                    <button type="submit" class="px-5 py-2 rounded-xl bento-gradient text-white text-xs font-extrabold">
-                      تأكيد إرسال البحث
+                    <button type="submit" id="sub-btn-${asg.id}" class="px-5 py-2 rounded-xl bento-gradient text-white text-xs font-extrabold">
+                      رفع وتأكيد إرسال البحث
                     </button>
                   </form>
                 ` : ''}
 
                 ${asgSubs.length > 0 ? `
                   <div class="pt-3 border-t border-slate-200/60 dark:border-slate-700/60 space-y-2.5">
-                    <h5 class="text-xs font-black text-slate-400">البحوث المرسلة (${asgSubs.length}):</h5>
+                    <h5 class="text-xs font-black text-slate-400">البحوث المرفوعة (${asgSubs.length}):</h5>
                     ${asgSubs.map(sub => `
                       <div class="p-3.5 rounded-2xl bg-slate-100/60 dark:bg-slate-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="space-y-1">
@@ -1608,7 +2008,9 @@
                             <span class="font-extrabold text-xs">🎓 ${escapeHTML(sub.studentName)}</span>
                             ${sub.members ? `<span class="text-[11px] text-slate-400">(الفوج: ${escapeHTML(sub.members)})</span>` : ''}
                           </div>
-                          <a href="${escapeHTML(sub.link)}" target="_blank" rel="noopener" class="text-xs text-sky-500 underline font-latin">فتح ملف البحث المرسل ↗</a>
+                          <button type="button" onclick="openSubmissionViewer('${sub.id}')" class="text-xs text-sky-500 font-bold underline">
+                            👁️ معاينة وتحميل البحث (${escapeHTML(sub.fileName || 'ملف البحث')})
+                          </button>
                           ${sub.feedback ? `
                             <div class="mt-1.5 text-xs p-2 rounded-lg bg-emerald-500/10 text-emerald-500 font-bold">
                               ✅ ملاحظة الأستاذ: ${escapeHTML(sub.feedback)} ${sub.grade ? `| التقييم: ${escapeHTML(sub.grade)}` : ''}
@@ -1656,23 +2058,38 @@
     window.submitResearch = async (e, assignmentId) => {
       e.preventDefault();
       const { profile } = window.appState;
-      const link = document.getElementById(`sub-link-${assignmentId}`).value.trim();
+      const fileInput = document.getElementById(`sub-file-${assignmentId}`);
+      const file = fileInput?.files?.[0];
+      if (!file) {
+        window.showToast('يرجى اختيار ملف البحث أولاً.', 'warning');
+        return;
+      }
       const members = document.getElementById(`sub-members-${assignmentId}`).value.trim();
+      const btn = document.getElementById(`sub-btn-${assignmentId}`);
+      btn.disabled = true;
+      btn.textContent = 'جاري رفع البحث...';
+
       try {
+        const uploaded = await uploadFileToPlatform(file, 'submissions');
         await addDoc(collection(db, 'submissions'), {
           assignmentId,
           studentId: profile.uid,
           studentName: profile.fullName,
-          link,
+          link: uploaded.url,
+          fileName: uploaded.fileName,
+          mimeType: uploaded.mimeType,
           members,
           feedback: '',
           grade: '',
           createdAt: serverTimestamp()
         });
         e.target.reset();
-        window.showToast('تم إرسال بحثك إلى الأستاذ بنجاح!', 'success');
+        window.showToast('تم رفع وإرسال بحثك إلى الأستاذ بنجاح!', 'success');
       } catch (err) {
-        window.showToast(formatFirebaseError(err), 'error');
+        window.showToast(err.message || formatFirebaseError(err), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'رفع وتأكيد إرسال البحث';
       }
     };
 
@@ -1717,6 +2134,7 @@
         </div>
 
         <div class="space-y-4">
+          ${discussions.length === 0 ? `<div class="glass-card rounded-2xl p-8 text-center text-sm text-slate-400">لا توجد نقاشات منشورة بعد.</div>` : ''}
           ${discussions.map(d => {
             const displayAuthor = d.isAnonymous ? '🔒 طالب مجهول الهوية' : (d.authorRole === 'professor' ? `👨‍🏫 ${d.authorName}` : `🎓 ${d.authorName}`);
             return `
@@ -1952,8 +2370,8 @@
             <div class="flex items-center gap-3">
               <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center text-2xl">🛡️</div>
               <div>
-                <h3 class="font-black text-base">حالة الحماية والمصادقة</h3>
-                <p class="text-xs text-emerald-500 font-bold">محمي بواسطة Google Firebase Authentication</p>
+                <h3 class="font-black text-base">بيانات الحساب الجامعي</h3>
+                <p class="text-xs text-emerald-500 font-bold">حساب موثق ومحمي</p>
               </div>
             </div>
 
@@ -1961,15 +2379,16 @@
               <div class="flex justify-between"><span class="text-slate-400">الاسم الكامل:</span><span class="font-extrabold">${escapeHTML(profile.fullName)}</span></div>
               <div class="flex justify-between"><span class="text-slate-400">البريد الإلكتروني:</span><span class="font-latin font-bold">${escapeHTML(profile.email)}</span></div>
               <div class="flex justify-between"><span class="text-slate-400">الصفة الأكاديمية:</span><span class="font-extrabold">${profile.role === 'professor' ? 'أستاذ جامعي' : 'طالب جامعي'}</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">الكلية:</span><span class="font-bold">${escapeHTML(profile.faculty)}</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">القسم:</span><span class="font-bold">${escapeHTML(profile.department)}</span></div>
               <div class="flex justify-between"><span class="text-slate-400">طريقة الدخول:</span><span class="font-bold">${isGoogle ? 'حساب Google الموثق' : 'البريد وكلمة المرور'}</span></div>
-              <div class="flex justify-between"><span class="text-slate-400">معرّف قاعدة البيانات:</span><span class="font-latin text-[10px] text-slate-400">${escapeHTML(profile.uid)}</span></div>
             </div>
           </div>
 
           <div class="glass-card rounded-3xl p-6 space-y-4">
             <h3 class="font-black text-base">🔑 إدارة كلمة المرور</h3>
             <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              تُحفظ كلمات المرور مشفرة بالكامل على خوادم Google Authentication. يمكنك تغيير كلمة المرور مباشرة أو طلب رابط استعادة عبر البريد.
+              تُحفظ كلمات المرور مشفرة بالكامل. يمكنك تحديث كلمة المرور مباشرة أو طلب رابط استعادة عبر البريد الإلكتروني.
             </p>
             <form onsubmit="changeUserPassword(event)" class="space-y-3">
               <input type="password" id="new-pass-input" required minlength="6" placeholder="كلمة المرور الجديدة (6 أحرف على الأقل)" dir="ltr" class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-left font-latin">
@@ -1985,7 +2404,7 @@
       `;
     }
 
-    // 9. DEVELOPER PANEL (Manage Professor Secret Invite Codes)
+    // 9. HIDDEN DEVELOPER PANEL (Accessible ONLY via #admin URL hash or 5 taps on logo)
     function renderDeveloperView() {
       const { devUnlocked, professorCodes, usersList } = window.appState;
 
@@ -1993,14 +2412,14 @@
         return `
           <div class="max-w-md mx-auto glass-card rounded-3xl p-7 text-center space-y-4 border border-amber-500/30">
             <div class="w-14 h-14 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center text-3xl mx-auto">🔐</div>
-            <h3 class="text-lg font-black">لوحة تحكم مطور المنصة</h3>
+            <h3 class="text-lg font-black">الإدارة الخاصة للمنصة</h3>
             <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              هذا القسم مخصص لمطور المنصة فقط لتوليد وإدارة الرموز السرية التي تسمح للأساتذة بإنشاء حساباتهم.
+              أدخل الرمز السري للمطور لتوليد وإدارة رموز تفعيل الأساتذة.
             </p>
             <form onsubmit="unlockDeveloperPanel(event)" class="space-y-3">
-              <input type="password" id="dev-pin-input" required placeholder="أدخل الرمز السري للمطور" dir="ltr" class="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-center font-latin font-bold">
+              <input type="password" id="dev-pin-input" required placeholder="الرمز السري للمطور" dir="ltr" class="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-center font-latin font-bold">
               <button type="submit" class="w-full py-3 rounded-xl bento-gradient text-white font-extrabold text-xs shadow-lg">
-                فتح لوحة المطور
+                دخول
               </button>
             </form>
           </div>
@@ -2014,10 +2433,9 @@
         <div class="space-y-6">
           <div class="glass-card rounded-3xl p-6 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-500">صلاحيات المطور مفعّلة</span>
-              <h3 class="text-lg font-black mt-1">إدارة الرموز السرية لتسجيل الأساتذة</h3>
+              <h3 class="text-lg font-black">إدارة الرموز السرية لتسجيل الأساتذة</h3>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                لا يمكن لأي مستخدم اختيار صفة "أستاذ جامعي" عند التسجيل إلا بإدخال أحد الرموز النشطة أدناه.
+                لا يمكن لأي شخص إنشاء حساب أستاذ إلا بأحد هذه الرموز.
               </p>
             </div>
             <button onclick="generateNewProfessorCode()" class="px-5 py-3 rounded-2xl bento-gradient text-white font-extrabold text-xs shadow-lg whitespace-nowrap">
@@ -2025,7 +2443,6 @@
             </button>
           </div>
 
-          <!-- Stats -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="glass-card rounded-2xl p-4">
               <div class="text-xs text-slate-400 font-bold">الأساتذة المسجلون</div>
@@ -2036,27 +2453,23 @@
               <div class="text-2xl font-black text-sky-500 mt-1">${studentsCount}</div>
             </div>
             <div class="glass-card rounded-2xl p-4">
-              <div class="text-xs text-slate-400 font-bold">الرموز السرية النشطة</div>
+              <div class="text-xs text-slate-400 font-bold">الرموز النشطة</div>
               <div class="text-2xl font-black text-emerald-500 mt-1">${professorCodes.length + BUILTIN_PROFESSOR_CODES.length}</div>
             </div>
           </div>
 
-          <!-- Dynamic Generated Codes -->
           <div class="glass-card rounded-3xl p-6 space-y-4">
-            <h4 class="font-black text-sm">🔑 الرموز السرية المحفوظة في قاعدة البيانات (تُمنح للأساتذة)</h4>
+            <h4 class="font-black text-sm">🔑 الرموز السرية المولدة للأساتذة</h4>
             ${professorCodes.length === 0 ? `
-              <p class="text-xs text-slate-400">اضغط على زر "توليد رمز أستاذ جديد" في الأعلى لإنشاء رمز مخصص لأي أستاذ.</p>
+              <p class="text-xs text-slate-400">اضغط على زر "توليد رمز أستاذ جديد" لإنشاء رمز مخصص لأي أستاذ.</p>
             ` : `
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 ${professorCodes.map(c => `
                   <div class="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
-                    <div>
-                      <div class="font-latin font-extrabold text-sm text-amber-500 tracking-wider">${escapeHTML(c.code)}</div>
-                      <div class="text-[10px] text-slate-400">${escapeHTML(c.note || 'رمز تفعيل أستاذ')}</div>
-                    </div>
+                    <div class="font-latin font-extrabold text-sm text-amber-500 tracking-wider">${escapeHTML(c.code)}</div>
                     <div class="flex items-center gap-1.5">
-                      <button onclick="copySecretCode('${escapeHTML(c.code)}')" class="px-2.5 py-1.5 rounded-lg bg-brand-500/15 text-brand-500 text-xs font-bold hover:bg-brand-500/25">نسخ</button>
-                      <button onclick="deleteDocItem('professor_codes', '${escapeHTML(c.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-500 text-xs font-bold hover:bg-rose-500/25">حذف</button>
+                      <button onclick="copySecretCode('${escapeHTML(c.code)}')" class="px-2.5 py-1.5 rounded-lg bg-brand-500/15 text-brand-500 text-xs font-bold">نسخ</button>
+                      <button onclick="deleteDocItem('professor_codes', '${escapeHTML(c.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-500 text-xs font-bold">حذف</button>
                     </div>
                   </div>
                 `).join('')}
@@ -2064,10 +2477,10 @@
             `}
 
             <div class="pt-4 border-t border-slate-200/60 dark:border-slate-700/60">
-              <h5 class="text-xs font-black text-slate-400 mb-2">الرموز الاحتياطية المدمجة للمطور:</h5>
+              <h5 class="text-xs font-black text-slate-400 mb-2">الرموز الاحتياطية للمطور:</h5>
               <div class="flex flex-wrap gap-2">
                 ${BUILTIN_PROFESSOR_CODES.map(code => `
-                  <button onclick="copySecretCode('${code}')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-latin font-bold text-slate-300 hover:border-amber-500 border border-transparent">
+                  <button onclick="copySecretCode('${code}')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-latin font-bold text-slate-300">
                     📋 ${code}
                   </button>
                 `).join('')}
@@ -2083,10 +2496,10 @@
       const pin = document.getElementById('dev-pin-input').value.trim().toUpperCase();
       if (pin === DEVELOPER_MASTER_PIN) {
         window.appState.devUnlocked = true;
-        window.showToast('تم فتح لوحة تحكم المطور بنجاح!', 'success');
+        window.showToast('تم فتح لوحة المطور بنجاح!', 'success');
         renderCurrentView();
       } else {
-        window.showToast('رمز المطور غير صحيح!', 'error');
+        window.showToast('الرمز السري غير صحيح!', 'error');
       }
     };
 
@@ -2097,7 +2510,6 @@
         await setDoc(doc(db, 'professor_codes', code), {
           code,
           active: true,
-          note: 'رمز دعوة أستاذ - جامعة الطارف',
           createdAt: serverTimestamp()
         });
         window.showToast(`تم توليد الرمز الجديد: ${code}`, 'success');
@@ -2108,7 +2520,7 @@
 
     window.copySecretCode = (code) => {
       navigator.clipboard?.writeText(code);
-      window.showToast(`تم نسخ الرمز السري: ${code}`, 'info');
+      window.showToast(`تم نسخ الرمز: ${code}`, 'info');
     };
 
     window.changeUserPassword = async (e) => {
@@ -2120,7 +2532,7 @@
         window.showToast('تم تحديث كلمة المرور بنجاح!', 'success');
       } catch (err) {
         if (err.code === 'auth/requires-recent-login') {
-          window.showToast('لأسباب أمنية، يرجى تسجيل الخروج ثم الدخول مجدداً أو استخدام رابط البريد الإلكتروني.', 'warning');
+          window.showToast('يرجى تسجيل الخروج ثم الدخول مجدداً لتغيير كلمة المرور.', 'warning');
         } else {
           window.showToast(formatFirebaseError(err), 'error');
         }
